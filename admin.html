@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OPOYO 欧友连接器参数筛选器 - 后台管理</title>
+  <script src="./supabase.min.js" onerror="window.__supabaseLoadFailed=true;"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #f5f7fa;
+      color: #333;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1600px; margin: 0 auto; padding: 20px; }
+    header {
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    header h1 { font-size: 20px; color: #1a1a1a; }
+    header p { color: #666; font-size: 13px; margin-top: 4px; }
+    .btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: #1890ff; color: #fff; }
+    .btn-primary:hover { background: #40a9ff; }
+    .btn-danger { background: #ff4d4f; color: #fff; }
+    .btn-danger:hover { background: #ff7875; }
+    .btn-default { background: #fff; border: 1px solid #d9d9d9; color: #555; }
+    .btn-default:hover { border-color: #1890ff; color: #1890ff; }
+    .cat-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #fff;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .cat-btn {
+      padding: 8px 16px;
+      border-radius: 6px;
+      border: 1px solid #e0e0e0;
+      background: #fff;
+      color: #555;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+      white-space: nowrap;
+    }
+    .cat-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .cat-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .panel {
+      background: #fff;
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .kind-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid #eee;
+    }
+    .kind-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid #d9d9d9;
+      background: #fff;
+      color: #555;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .kind-btn:hover { border-color: #1890ff; color: #1890ff; }
+    .kind-btn.active { background: #1890ff; color: #fff; border-color: #1890ff; }
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 8px;
+      text-align: left;
+      border-bottom: 1px solid #f0f0f0;
+      white-space: nowrap;
+    }
+    th {
+      background: #fafafa;
+      font-weight: 600;
+    }
+    tr:hover td { background: #f6fbff; }
+    .actions button { margin-right: 6px; padding: 4px 10px; font-size: 12px; }
+    .modal-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 20px;
+    }
+    .modal {
+      background: #fff;
+      border-radius: 8px;
+      width: 100%;
+      max-width: 800px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    }
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid #eee;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-header h3 { font-size: 16px; }
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #999;
+    }
+    .modal-body { padding: 20px; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .form-group { display: flex; flex-direction: column; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-group label {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      padding: 8px 10px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      font-size: 14px;
+      outline: none;
+    }
+    .form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: #1890ff; }
+    .form-group textarea { resize: vertical; min-height: 60px; }
+    .modal-footer {
+      padding: 12px 20px;
+      border-top: 1px solid #eee;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .upload-modal { max-width: 760px; }
+    .upload-controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+    .upload-tip { font-size: 13px; color: #666; line-height: 1.7; background: #fafafa; border: 1px solid #eee; border-radius: 6px; padding: 12px 14px; margin-bottom: 14px; }
+    .upload-tip code { background: #f0f0f0; padding: 1px 5px; border-radius: 3px; }
+    .preview-wrap { max-height: 340px; overflow: auto; margin-top: 10px; border: 1px solid #eee; border-radius: 6px; }
+    .preview-wrap table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .preview-wrap th, .preview-wrap td { border: 1px solid #eee; padding: 6px 8px; text-align: left; white-space: nowrap; }
+    .preview-wrap th { background: #fafafa; position: sticky; top: 0; }
+    .preview-count { font-size: 13px; color: #1890ff; margin: 8px 0; }
+    .file-name { font-size: 13px; color: #555; margin-left: 8px; }
+    .login-box {
+      max-width: 400px;
+      margin: 80px auto;
+      background: #fff;
+      border-radius: 8px;
+      padding: 32px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    }
+    .login-box h2 { margin-bottom: 20px; text-align: center; }
+    .login-box input {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 16px;
+      border: 1px solid #d9d9d9;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .login-box button { width: 100%; padding: 10px; }
+    .error-msg { color: #ff4d4f; font-size: 13px; margin-bottom: 12px; }
+    .success-msg { color: #52c41a; font-size: 13px; margin-bottom: 12px; }
+    .status-tip { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
+    .status-tip.error { background: #fff2f0; border: 1px solid #ffccc7; color: #cf1322; }
+    .status-tip.success { background: #f6ffed; border: 1px solid #b7eb8f; color: #389e0d; }
+    .status-tip.info { background: #e6f7ff; border: 1px solid #91d5ff; color: #096dd9; }
+    .empty-state { text-align: center; padding: 40px; color: #999; }
+    .loading { text-align: center; padding: 40px; color: #666; }
+    @media (max-width: 768px) {
+      .form-row { grid-template-columns: 1fr; }
+      .toolbar { flex-direction: column; align-items: flex-start; gap: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+<script>
+// ==================== 配置 ====================
+// OPOYO 项目 Supabase 配置（待用户建项目后替换）
+const SUPABASE_URL = 'https://xafihsvikmiiauszkstq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_eVwVm1npRqA1k3gFkn4whA_2DD-drVZ';
+const ADMIN_PASSWORD = 'opoyo2024';
+let _supabaseClient = null;
+
+function initSupabaseClient() {
+  if (_supabaseClient) return true;
+  if (!SUPABASE_URL || !SUPABASE_KEY) return false;
+  if (window.__supabaseLoadFailed) return false;
+  if (window.supabase && window.supabase.createClient) {
+    try {
+      _supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+      return true;
+    } catch (e) {
+      console.error('createClient 失败:', e);
+      return false;
+    }
+  }
+  return false;
+}
+initSupabaseClient();
+
+// ==================== 内嵌 Fallback 数据 ====================
+const FALLBACK_DATA = {
+  categories: [
+    {
+      id: 'bar_connector', name: '条形连接器', display_name: '条形连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '条形连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'pitch', name:'产品间距', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'pin_header', name: '排针排母连接器', display_name: '排针排母连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '排针排母连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'pitch', name:'产品间距', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'board_to_board', name: '板对板连接器', display_name: '板对板连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '板对板连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'pitch', name:'产品间距', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'usb', name: 'USB连接器', display_name: 'USB连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'USB连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'category_type', name:'类别', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'fpc', name: 'FPC连接器', display_name: 'FPC连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'FPC连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'pitch', name:'产品间距', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'card_socket', name: '卡座连接器', display_name: '卡座连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '卡座连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'card_mode', name:'装卡方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'audio_video', name: '音频/视频连接器', display_name: '音频/视频连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '音频/视频连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'battery_holder', name: '电池座连接器', display_name: '电池座连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '电池座连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'pitch', name:'中心间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'idc_connector', name: '牛角插座/IDC连接器', display_name: '牛角插座/IDC连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '牛角插座/IDC连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'pitch', name:'中心间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'rf_connector', name: '射频连接器', display_name: '射频连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '射频连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'impedance', name:'特性阻抗', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'panel_mount', name:'面板安装特性', type:'checkbox'},
+            {key:'vswr', name:'驻波比', type:'checkbox'},
+            {key:'frequency_max', name:'频率范围（最大）', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'd_sub', name: 'D-sub连接器', display_name: 'D-sub连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'D-sub连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'contact_type', name:'触点类型', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'scsi', name: 'SCSI连接器', display_name: 'SCSI连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'SCSI连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'memory_module', name: '存储模块插座连接器', display_name: '存储模块插座连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '存储模块插座连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'pitch', name:'中心间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'socket_style', name:'插座样式', type:'checkbox'},
+            {key:'memory_type', name:'存储器类型', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'lvds', name: 'LVDS连接器', display_name: 'LVDS连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'LVDS连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'switch_device', name: '开关器件', display_name: '开关器件',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '开关器件', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'pitch', name:'脚间距', type:'checkbox'},
+            {key:'actuation_force', name:'按压力度', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'version', name:'版本', type:'checkbox'},
+            {key:'circuit_structure', name:'电路结构', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'contact_type', name:'触点类型', type:'checkbox'},
+            {key:'package_type', name:'包装方式', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'ic_socket', name: 'IC/晶体管插座', display_name: 'IC/晶体管插座',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'IC/晶体管插座', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'package_spec', name:'封装规格', type:'checkbox'},
+            {key:'pitch', name:'间距', type:'checkbox'},
+            {key:'pin_count', name:'PIN数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'hole_type', name:'圆孔/方孔', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'contact_material', name:'触头材质', type:'checkbox'},
+            {key:'contact_plating', name:'触头镀层', type:'checkbox'},
+            {key:'package_type', name:'包装方式', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'power_connector', name: 'DC/AC电源连接器', display_name: 'DC/AC电源连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'DC/AC电源连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'network_connector', name: '网络连接器(RJ45/RJ11)', display_name: '网络连接器(RJ45/RJ11)',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '网络连接器(RJ45/RJ11)', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'pin_count', name:'位数', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'port_config', name:'端口配置', type:'checkbox'},
+            {key:'led_type', name:'状态指示灯类型', type:'checkbox'},
+            {key:'data_rate', name:'数据速率', type:'checkbox'},
+            {key:'contact_count', name:'针位/触点数', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'audio_device', name: '音频器件', display_name: '音频器件',
+      kinds_config: {
+        kinds: [
+          { key: 'buzzer', name: '蜂鸣器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'frequency', name:'频率', type:'checkbox'},
+            {key:'drive_mode', name:'驱动方式', type:'checkbox'},
+            {key:'structure_type', name:'构造类型', type:'checkbox'},
+            {key:'spl', name:'声压（SPL）', type:'checkbox'},
+            {key:'rated_voltage', name:'额定电压', type:'checkbox'},
+            {key:'working_voltage', name:'工作电压', type:'checkbox'},
+            {key:'working_current', name:'工作电流', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'pitch', name:'脚间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]},
+          { key: 'microphone', name: '咪头/麦克风', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'directivity', name:'指向性', type:'checkbox'},
+            {key:'sensitivity', name:'灵敏度', type:'checkbox'},
+            {key:'snr', name:'信噪比', type:'checkbox'},
+            {key:'output_impedance', name:'输出阻抗', type:'checkbox'},
+            {key:'working_voltage', name:'工作电压', type:'checkbox'},
+            {key:'working_current', name:'工作电流', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'pitch', name:'脚间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]},
+          { key: 'mems_mic', name: 'MEMS麦克风', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'directivity', name:'指向性', type:'checkbox'},
+            {key:'sensitivity', name:'灵敏度', type:'checkbox'},
+            {key:'snr', name:'信噪比', type:'checkbox'},
+            {key:'output_type', name:'输出类型', type:'checkbox'},
+            {key:'impedance', name:'阻抗', type:'checkbox'},
+            {key:'frequency_range', name:'频率范围', type:'checkbox'},
+            {key:'working_voltage', name:'工作电压', type:'checkbox'},
+            {key:'working_current', name:'工作电流', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'pitch', name:'脚间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'circular_connector', name: '圆形连接器', display_name: '圆形连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '圆形连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'gender', name:'公母', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'contact_material', name:'触头材质', type:'checkbox'},
+            {key:'contact_plating', name:'触头镀层', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'micro_match', name: 'Micro Match', display_name: 'Micro Match',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'Micro Match', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'gender', name:'公母', type:'checkbox'},
+            {key:'direction', name:'方向', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'plating', name:'电镀类型', type:'checkbox'},
+            {key:'resin_material', name:'树脂材质', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'ffc_cable', name: 'FFC连接线', display_name: 'FFC连接线',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: 'FFC连接线', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'pitch', name:'间距', type:'checkbox'},
+            {key:'contact_count', name:'触点', type:'checkbox'},
+            {key:'total_length', name:'总长度', type:'checkbox'},
+            {key:'insert_thickness', name:'插入厚度', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'terminal_block', name: '接线端子', display_name: '接线端子',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '接线端子', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'pitch', name:'间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    },
+    {
+      id: 'other_connector', name: '其他连接器', display_name: '其他连接器',
+      kinds_config: {
+        kinds: [
+          { key: 'default', name: '其他连接器', filters: [
+            {key:'product_kind', name:'产品种类', type:'checkbox'},
+            {key:'series', name:'产品系列', type:'checkbox'},
+            {key:'product_type', name:'产品类型', type:'checkbox'},
+            {key:'specification', name:'规格', type:'checkbox'},
+            {key:'pitch', name:'间距', type:'checkbox'},
+            {key:'mount_type', name:'安装方式', type:'checkbox'},
+            {key:'row_count', name:'排数', type:'checkbox'},
+            {key:'current', name:'电流', type:'checkbox'},
+            {key:'voltage', name:'电压', type:'checkbox'},
+            {key:'operating_temp', name:'工作温度范围', type:'checkbox'}
+          ]}
+        ]
+      }
+    }
+  ],
+  products: [
+    // 条形连接器
+    {id:1, category:'bar_connector', kind:'default', model:'OPO-XH-2.54-2P', manufacturer:'OPOYO', spec_data:{product_kind:'条形连接器', pitch:'2.54mm', series:'XH', product_type:'直插', direction:'直', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'单排', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.12', image_url:'https://picsum.photos/seed/OPOXH2542P/300/300'},
+    {id:2, category:'bar_connector', kind:'default', model:'OPO-PH-2.0-3P', manufacturer:'OPOYO', spec_data:{product_kind:'条形连接器', pitch:'2.0mm', series:'PH', product_type:'直插', direction:'直', mount_type:'DIP', current:'2A', voltage:'100V', row_count:'单排', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.10', image_url:'https://picsum.photos/seed/OPOPH203P/300/300'},
+    {id:3, category:'bar_connector', kind:'default', model:'OPO-EH-2.5-4P', manufacturer:'OPOYO', spec_data:{product_kind:'条形连接器', pitch:'2.5mm', series:'EH', product_type:'直插', direction:'弯', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'双排', plating:'镀锡', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.15', image_url:'https://picsum.photos/seed/OPOEH254P/300/300'},
+    {id:4, category:'bar_connector', kind:'default', model:'OPO-KF254-2X5P', manufacturer:'OPOYO', spec_data:{product_kind:'简牛插座', pitch:'2.54mm', series:'KF254', product_type:'简牛', direction:'直', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'双排', plating:'镀金', resin_material:'PA66', operating_temp:'-40℃~105℃'}, price:'0.35', image_url:'https://picsum.photos/seed/OPOKF2542X5P/300/300'},
+
+    // 排针排母连接器
+    {id:5, category:'pin_header', kind:'default', model:'OPO-KF254-1X40-S', manufacturer:'OPOYO', spec_data:{product_kind:'排针', pitch:'2.54mm', series:'KF254', product_type:'排针', direction:'直插', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'单排', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPOKF2541X40S/300/300'},
+    {id:6, category:'pin_header', kind:'default', model:'OPO-KF254-2X20-S', manufacturer:'OPOYO', spec_data:{product_kind:'排针', pitch:'2.54mm', series:'KF254', product_type:'排针', direction:'直插', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'双排', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.78', image_url:'https://picsum.photos/seed/OPOKF2542X20S/300/300'},
+    {id:7, category:'pin_header', kind:'default', model:'OPO-KF254-1X40-R', manufacturer:'OPOYO', spec_data:{product_kind:'排母', pitch:'2.54mm', series:'KF254', product_type:'排母', direction:'直插', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'单排', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.42', image_url:'https://picsum.photos/seed/OPOKF2541X40R/300/300'},
+    {id:8, category:'pin_header', kind:'default', model:'OPO-KF128-1X20-S', manufacturer:'OPOYO', spec_data:{product_kind:'排针', pitch:'1.27mm', series:'KF128', product_type:'排针', direction:'弯角', mount_type:'SMD', current:'1A', voltage:'100V', row_count:'单排', plating:'镀金', resin_material:'LCP', operating_temp:'-40℃~105℃'}, price:'0.38', image_url:'https://picsum.photos/seed/OPOKF1281X20S/300/300'},
+    {id:9, category:'pin_header', kind:'default', model:'OPO-KF254-1X40-ROUND', manufacturer:'OPOYO', spec_data:{product_kind:'圆孔排母', pitch:'2.54mm', series:'KF254', product_type:'排母', direction:'直插', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'单排', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.55', image_url:'https://picsum.photos/seed/OPOKF2541X40ROUND/300/300'},
+
+    // 板对板连接器
+    {id:10, category:'board_to_board', kind:'default', model:'OPO-BTB-0.5-30P', manufacturer:'OPOYO', spec_data:{product_kind:'板对板', pitch:'0.5mm', series:'BF0.5', product_type:'插头', direction:'对插', mount_type:'SMD', current:'0.5A', voltage:'100V', row_count:'双排', plating:'镀金', resin_material:'LCP', operating_temp:'-40℃~105℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPOBTB0530P/300/300'},
+    {id:11, category:'board_to_board', kind:'default', model:'OPO-BTB-0.8-40P', manufacturer:'OPOYO', spec_data:{product_kind:'板对板', pitch:'0.8mm', series:'BF0.8', product_type:'插座', direction:'对插', mount_type:'SMD', current:'1A', voltage:'100V', row_count:'双排', plating:'镀金', resin_material:'LCP', operating_temp:'-40℃~105℃'}, price:'0.92', image_url:'https://picsum.photos/seed/OPOBTB0840P/300/300'},
+    {id:12, category:'board_to_board', kind:'default', model:'OPO-BTB-FLOAT-1.0-60P', manufacturer:'OPOYO', spec_data:{product_kind:'浮动板对板', pitch:'1.0mm', series:'BF1.0', product_type:'浮动式', direction:'对插', mount_type:'SMD', current:'1A', voltage:'250V', row_count:'双排', plating:'镀金闪金', resin_material:'PA9T', operating_temp:'-55℃~125℃'}, price:'1.85', image_url:'https://picsum.photos/seed/OPOBTBFLOAT1060P/300/300'},
+    {id:13, category:'board_to_board', kind:'default', model:'OPO-BTB-2.0-15P', manufacturer:'OPOYO', spec_data:{product_kind:'板对板', pitch:'2.0mm', series:'BTB', product_type:'插座', direction:'平行', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'单排', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.68', image_url:'https://picsum.photos/seed/OPOBTB2015P/300/300'},
+
+    // USB连接器
+    {id:14, category:'usb', kind:'default', model:'OPO-USB-A-F-DIP-4P', manufacturer:'OPOYO', spec_data:{product_kind:'USB插座', category_type:'USB-A', series:'USB2.0', product_type:'母座', direction:'直立', pin_count:'4P', mount_type:'DIP', current:'1A', voltage:'5V', row_count:'单排', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.32', image_url:'https://picsum.photos/seed/OPOUSBAFDIP4P/300/300'},
+    {id:15, category:'usb', kind:'default', model:'OPO-USB-A-F-SMD-4P', manufacturer:'OPOYO', spec_data:{product_kind:'USB插座', category_type:'USB-A', series:'USB2.0', product_type:'母座', direction:'卧式', pin_count:'4P', mount_type:'SMD', current:'1A', voltage:'5V', row_count:'单排', plating:'镀金', resin_material:'LCP', operating_temp:'-25℃~85℃'}, price:'0.35', image_url:'https://picsum.photos/seed/OPOUSBAFSMD4P/300/300'},
+    {id:16, category:'usb', kind:'default', model:'OPO-USB-C-SMD-24P', manufacturer:'OPOYO', spec_data:{product_kind:'Type-C', category_type:'USB-C', series:'USB3.1', product_type:'母座', direction:'卧式', pin_count:'24P', mount_type:'夹板SMD', current:'3A', voltage:'20V', row_count:'双排', plating:'镀金闪金', resin_material:'LCP', operating_temp:'-40℃~105℃'}, price:'0.78', image_url:'https://picsum.photos/seed/OPOUSBCSMD24P/300/300'},
+    {id:17, category:'usb', kind:'default', model:'OPO-MICRO-USB-5P', manufacturer:'OPOYO', spec_data:{product_kind:'Micro-USB插座', category_type:'Micro-USB', series:'USB2.0', product_type:'母座', direction:'卧式', pin_count:'5P', mount_type:'SMD', current:'1A', voltage:'5V', row_count:'单排', plating:'镀金', resin_material:'LCP', operating_temp:'-25℃~85℃'}, price:'0.28', image_url:'https://picsum.photos/seed/OPOMICROUSB5P/300/300'},
+    {id:18, category:'usb', kind:'default', model:'OPO-USB-B-F-DIP-4P', manufacturer:'OPOYO', spec_data:{product_kind:'USB插座', category_type:'USB-B', series:'USB2.0', product_type:'母座', direction:'直立', pin_count:'4P', mount_type:'DIP', current:'1A', voltage:'5V', row_count:'单排', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPOUSBBFDIP4P/300/300'},
+
+    // FPC连接器
+    {id:19, category:'fpc', kind:'default', model:'OPO-FPC-0.5-30P-TOP', manufacturer:'OPOYO', spec_data:{product_kind:'FPC', pitch:'0.5mm', series:'FH0.5', product_type:'上接', direction:'立贴', mount_type:'SMD', current:'0.5A', voltage:'50V', row_count:'双排', plating:'镀金', resin_material:'LCP', operating_temp:'-40℃~105℃'}, price:'0.42', image_url:'https://picsum.photos/seed/OPOFPC0530PTOP/300/300'},
+    {id:20, category:'fpc', kind:'default', model:'OPO-FPC-0.5-30P-BOT', manufacturer:'OPOYO', spec_data:{product_kind:'FPC', pitch:'0.5mm', series:'FH0.5', product_type:'下接', direction:'立贴', mount_type:'SMD', current:'0.5A', voltage:'50V', row_count:'双排', plating:'镀金', resin_material:'LCP', operating_temp:'-40℃~105℃'}, price:'0.42', image_url:'https://picsum.photos/seed/OPOFPC0530PBOT/300/300'},
+    {id:21, category:'fpc', kind:'default', model:'OPO-FPC-1.0-24P-FLIP', manufacturer:'OPOYO', spec_data:{product_kind:'FPC', pitch:'1.0mm', series:'FH1.0', product_type:'翻盖', direction:'卧贴', mount_type:'SMD', current:'1A', voltage:'100V', row_count:'单排', plating:'镀金闪金', resin_material:'PA9T', operating_temp:'-55℃~125℃'}, price:'0.55', image_url:'https://picsum.photos/seed/OPOFPC1024PFLIP/300/300'},
+    {id:22, category:'fpc', kind:'default', model:'OPO-FFC-0.5-20P', manufacturer:'OPOYO', spec_data:{product_kind:'FFC', pitch:'0.5mm', series:'FC0.5', product_type:'上接', direction:'卧贴', mount_type:'SMD', current:'0.5A', voltage:'50V', row_count:'双排', plating:'镀金', resin_material:'LCP', operating_temp:'-40℃~105℃'}, price:'0.38', image_url:'https://picsum.photos/seed/OPOFFC0520P/300/300'},
+
+    // 卡座连接器
+    {id:23, category:'card_socket', kind:'default', model:'OPO-SIM-6P-DRAWER', manufacturer:'OPOYO', spec_data:{product_kind:'SIM卡座', series:'SIM', product_type:'抽屉式', card_mode:'SIM卡', current:'0.5A', voltage:'5V', row_count:'单排', plating:'镀金', operating_temp:'-25℃~85℃'}, price:'0.48', image_url:'https://picsum.photos/seed/OPOSIM6PDRAWER/300/300'},
+    {id:24, category:'card_socket', kind:'default', model:'OPO-TF-8P-PUSH', manufacturer:'OPOYO', spec_data:{product_kind:'TF卡座', series:'TF', product_type:'自弹式', card_mode:'TF卡', current:'0.5A', voltage:'5V', row_count:'单排', plating:'镀金闪金', operating_temp:'-40℃~105℃'}, price:'0.52', image_url:'https://picsum.photos/seed/OPOTF8PPUSH/300/300'},
+    {id:25, category:'card_socket', kind:'default', model:'OPO-SD-9P-PUSH', manufacturer:'OPOYO', spec_data:{product_kind:'SD卡座', series:'SD', product_type:'自弹式', card_mode:'SD卡', current:'0.5A', voltage:'5V', row_count:'双排', plating:'镀金', operating_temp:'-25℃~85℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPOSD9PPUSH/300/300'},
+    {id:26, category:'card_socket', kind:'default', model:'OPO-NANO-SIM-6P-FLIP', manufacturer:'OPOYO', spec_data:{product_kind:'SIM卡座', series:'Nano-SIM', product_type:'翻盖式', card_mode:'SIM卡', current:'0.5A', voltage:'5V', row_count:'单排', plating:'镀金', operating_temp:'-40℃~105℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPONANOSIM6PFLIP/300/300'},
+
+    // 音频/视频连接器
+    {id:27, category:'audio_video', kind:'default', model:'OPO-3.5MM-JACK-3P', manufacturer:'OPOYO', spec_data:{product_kind:'音频插座', series:'3.5mm', product_type:'插座', direction:'直', pin_count:'3P', mount_type:'DIP', current:'1A', voltage:'50V', row_count:'单排', version:'3.5', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.38', image_url:'https://picsum.photos/seed/OPO35MMJACK3P/300/300'},
+    {id:28, category:'audio_video', kind:'default', model:'OPO-6.35MM-JACK-3P', manufacturer:'OPOYO', spec_data:{product_kind:'音频插座', series:'6.35mm', product_type:'插座', direction:'直', pin_count:'3P', mount_type:'DIP', current:'1A', voltage:'50V', row_count:'单排', version:'6.35', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.68', image_url:'https://picsum.photos/seed/OPO635MMJACK3P/300/300'},
+    {id:29, category:'audio_video', kind:'default', model:'OPO-HDMI-19P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'视频插座', series:'HDMI', product_type:'母座', direction:'直', pin_count:'19P', mount_type:'DIP', current:'1A', voltage:'250V', row_count:'双排', version:'2.0', plating:'镀金闪金', resin_material:'LCP', operating_temp:'-25℃~85℃'}, price:'1.25', image_url:'https://picsum.photos/seed/OPOHDMI19PDIP/300/300'},
+    {id:30, category:'audio_video', kind:'default', model:'OPO-RCA-3P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'视频插座', series:'RCA', product_type:'母座', direction:'弯', pin_count:'3P', mount_type:'SMD', current:'1A', voltage:'50V', row_count:'单排', version:'RCA', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPORCA3PSMD/300/300'},
+    {id:31, category:'audio_video', kind:'default', model:'OPO-XLR-3P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'音频插座', series:'XLR', product_type:'母座', direction:'直', pin_count:'3P', mount_type:'DIP', current:'3A', voltage:'50V', row_count:'单排', version:'XLR', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'2.85', image_url:'https://picsum.photos/seed/OPOXLR3PDIP/300/300'},
+    // 电池座连接器
+    {id:32, category:'battery_holder', kind:'default', model:'OPO-CR2032-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'钮扣电池座', series:'CR2032', product_type:'插座', direction:'卧式', pin_count:'2P', pitch:'-', mount_type:'SMD', current:'0.5A', voltage:'3V', version:'CR2032', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.32', image_url:'https://picsum.photos/seed/OPOCR2032SMD/300/300'},
+    {id:33, category:'battery_holder', kind:'default', model:'OPO-CR1220-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'钮扣电池座', series:'CR1220', product_type:'插座', direction:'卧式', pin_count:'2P', pitch:'-', mount_type:'SMD', current:'0.3A', voltage:'3V', version:'CR1220', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.28', image_url:'https://picsum.photos/seed/OPOCR1220SMD/300/300'},
+    {id:34, category:'battery_holder', kind:'default', model:'OPO-AA-2P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'圆柱电池座', series:'AA', product_type:'电池盒', direction:'直', pin_count:'2P', pitch:'-', mount_type:'DIP', current:'1A', voltage:'3V', version:'AA', plating:'镀镍', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'0.55', image_url:'https://picsum.photos/seed/OPOAA2PDIP/300/300'},
+    {id:35, category:'battery_holder', kind:'default', model:'OPO-18650-1P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'圆柱电池座', series:'18650', product_type:'电池座', direction:'直', pin_count:'1P', pitch:'-', mount_type:'SMD', current:'5A', voltage:'3.7V', version:'18650', plating:'镀镍', resin_material:'PC', operating_temp:'-20℃~80℃'}, price:'1.25', image_url:'https://picsum.photos/seed/OPO186501PSMD/300/300'},
+    // 牛角插座/IDC连接器
+    {id:36, category:'idc_connector', kind:'default', model:'OPO-IDC-2.54-2X5', manufacturer:'OPOYO', spec_data:{product_kind:'牛角插座', series:'KF254', product_type:'插座', direction:'直', pin_count:'10P', pitch:'2.54mm', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'双排', version:'2.54', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.35', image_url:'https://picsum.photos/seed/OPOIDC2542X5/300/300'},
+    {id:37, category:'idc_connector', kind:'default', model:'OPO-IDC-2.54-2X10', manufacturer:'OPOYO', spec_data:{product_kind:'牛角插座', series:'KF254', product_type:'插座', direction:'直', pin_count:'20P', pitch:'2.54mm', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'双排', version:'2.54', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.48', image_url:'https://picsum.photos/seed/OPOIDC2542X10/300/300'},
+    {id:38, category:'idc_connector', kind:'default', model:'OPO-IDC-2.54-2X20', manufacturer:'OPOYO', spec_data:{product_kind:'牛角插座', series:'KF254', product_type:'插座', direction:'直', pin_count:'40P', pitch:'2.54mm', mount_type:'DIP', current:'3A', voltage:'250V', row_count:'双排', version:'2.54', plating:'镀金', resin_material:'PBT', operating_temp:'-25℃~85℃'}, price:'0.78', image_url:'https://picsum.photos/seed/OPOIDC2542X20/300/300'},
+    {id:39, category:'idc_connector', kind:'default', model:'OPO-IDC-2.54-2X40', manufacturer:'OPOYO', spec_data:{product_kind:'IDC插座', series:'KF254', product_type:'插座', direction:'弯', pin_count:'80P', pitch:'2.54mm', mount_type:'SMD', current:'3A', voltage:'250V', row_count:'双排', version:'2.54', plating:'镀金', resin_material:'PBT', operating_temp:'-40℃~105℃'}, price:'1.45', image_url:'https://picsum.photos/seed/OPOIDC2542X40/300/300'},
+    // 射频连接器
+    {id:40, category:'rf_connector', kind:'default', model:'OPO-SMA-J-50', manufacturer:'OPOYO', spec_data:{product_kind:'SMA插座', series:'SMA', product_type:'母座', direction:'直', pin_count:'1P', mount_type:'SMD', current:'1A', voltage:'500V', impedance:'50Ω', version:'SMA', plating:'镀金', resin_material:'PTFE', panel_mount:'是', vswr:'1.2', frequency_max:'18GHz', operating_temp:'-40℃~105℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPOSMAJ50/300/300'},
+    {id:41, category:'rf_connector', kind:'default', model:'OPO-BNC-J-50', manufacturer:'OPOYO', spec_data:{product_kind:'BNC插座', series:'BNC', product_type:'母座', direction:'直', pin_count:'1P', mount_type:'DIP', current:'1A', voltage:'500V', impedance:'50Ω', version:'BNC', plating:'镀金', resin_material:'PTFE', panel_mount:'是', vswr:'1.3', frequency_max:'4GHz', operating_temp:'-40℃~85℃'}, price:'0.95', image_url:'https://picsum.photos/seed/OPOBNCJ50/300/300'},
+    {id:42, category:'rf_connector', kind:'default', model:'OPO-N-J-50', manufacturer:'OPOYO', spec_data:{product_kind:'N型插座', series:'N', product_type:'母座', direction:'直', pin_count:'1P', mount_type:'DIP', current:'1A', voltage:'1000V', impedance:'50Ω', version:'N', plating:'镀金', resin_material:'PTFE', panel_mount:'是', vswr:'1.2', frequency_max:'11GHz', operating_temp:'-40℃~105℃'}, price:'1.35', image_url:'https://picsum.photos/seed/OPONJ50/300/300'},
+    {id:43, category:'rf_connector', kind:'default', model:'OPO-SMA-W-50', manufacturer:'OPOYO', spec_data:{product_kind:'SMA插座', series:'SMA', product_type:'母座', direction:'弯', pin_count:'1P', mount_type:'SMD', current:'1A', voltage:'500V', impedance:'50Ω', version:'SMA', plating:'镀金', resin_material:'PTFE', panel_mount:'否', vswr:'1.25', frequency_max:'18GHz', operating_temp:'-40℃~105℃'}, price:'0.92', image_url:'https://picsum.photos/seed/OPOSMAW50/300/300'},
+    // D-sub连接器
+    {id:44, category:'d_sub', kind:'default', model:'OPO-DB9-M-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'D-sub插头', series:'DB9', product_type:'公头', direction:'直', pin_count:'9P', mount_type:'DIP', current:'3A', voltage:'250V', version:'标准', plating:'镀金', resin_material:'PA66', contact_type:'标准触点', operating_temp:'-25℃~85℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPODB9MDIP/300/300'},
+    {id:45, category:'d_sub', kind:'default', model:'OPO-DB15-F-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'D-sub插座', series:'DB15', product_type:'母座', direction:'直', pin_count:'15P', mount_type:'DIP', current:'3A', voltage:'250V', version:'标准', plating:'镀金', resin_material:'PA66', contact_type:'标准触点', operating_temp:'-25℃~85℃'}, price:'1.05', image_url:'https://picsum.photos/seed/OPODB15FDIP/300/300'},
+    {id:46, category:'d_sub', kind:'default', model:'OPO-DB25-M-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'D-sub插头', series:'DB25', product_type:'公头', direction:'直', pin_count:'25P', mount_type:'DIP', current:'3A', voltage:'250V', version:'标准', plating:'镀金', resin_material:'PA66', contact_type:'标准触点', operating_temp:'-25℃~85℃'}, price:'1.35', image_url:'https://picsum.photos/seed/OPODB25MDIP/300/300'},
+    {id:47, category:'d_sub', kind:'default', model:'OPO-HD15-F-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'D-sub插座', series:'HD15', product_type:'母座', direction:'直', pin_count:'15P', mount_type:'DIP', current:'3A', voltage:'250V', version:'高密', plating:'镀金', resin_material:'PA66', contact_type:'高密触点', operating_temp:'-25℃~85℃'}, price:'1.25', image_url:'https://picsum.photos/seed/OPOHD15FDIP/300/300'},
+    // SCSI连接器
+    {id:48, category:'scsi', kind:'default', model:'OPO-SCSI-50P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'SCSI插座', series:'SCSI50', product_type:'插座', direction:'直', pin_count:'50P', mount_type:'DIP', current:'1A', voltage:'250V', version:'SCSI-2', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'1.85', image_url:'https://picsum.photos/seed/OPOSCSI50PDIP/300/300'},
+    {id:49, category:'scsi', kind:'default', model:'OPO-SCSI-68P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'SCSI插座', series:'SCSI68', product_type:'插座', direction:'直', pin_count:'68P', mount_type:'DIP', current:'1A', voltage:'250V', version:'SCSI-3', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'2.35', image_url:'https://picsum.photos/seed/OPOSCSI68PDIP/300/300'},
+    {id:50, category:'scsi', kind:'default', model:'OPO-SCSI-80P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'SCSI插座', series:'SCSI80', product_type:'插座', direction:'直', pin_count:'80P', mount_type:'SMD', current:'1A', voltage:'250V', version:'SCSI-3', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'2.85', image_url:'https://picsum.photos/seed/OPOSCSI80PSMD/300/300'},
+    {id:51, category:'scsi', kind:'default', model:'OPO-SCSI-50P-RA', manufacturer:'OPOYO', spec_data:{product_kind:'SCSI插座', series:'SCSI50', product_type:'插座', direction:'弯', pin_count:'50P', mount_type:'DIP', current:'1A', voltage:'250V', version:'SCSI-2', plating:'镀金', resin_material:'PA66', operating_temp:'-25℃~85℃'}, price:'2.05', image_url:'https://picsum.photos/seed/OPOSCSI50PRA/300/300'},
+    // 存储模块插座连接器
+    {id:52, category:'memory_module', kind:'default', model:'OPO-DDR3-DIMM-240P', manufacturer:'OPOYO', spec_data:{product_kind:'DIMM插座', series:'DDR3', product_type:'插座', direction:'直', pin_count:'240P', pitch:'1.27mm', mount_type:'DIP', current:'1A', voltage:'2.5V', version:'DDR3', plating:'镀金', resin_material:'PA66', socket_style:'标准', memory_type:'DIMM', operating_temp:'-25℃~85℃'}, price:'1.25', image_url:'https://picsum.photos/seed/OPODDR3DIMM240P/300/300'},
+    {id:53, category:'memory_module', kind:'default', model:'OPO-DDR4-DIMM-288P', manufacturer:'OPOYO', spec_data:{product_kind:'DIMM插座', series:'DDR4', product_type:'插座', direction:'直', pin_count:'288P', pitch:'1.27mm', mount_type:'DIP', current:'1A', voltage:'2.5V', version:'DDR4', plating:'镀金', resin_material:'PA66', socket_style:'标准', memory_type:'DIMM', operating_temp:'-25℃~85℃'}, price:'1.45', image_url:'https://picsum.photos/seed/OPODDR4DIMM288P/300/300'},
+    {id:54, category:'memory_module', kind:'default', model:'OPO-DDR3-SODIMM-204P', manufacturer:'OPOYO', spec_data:{product_kind:'SODIMM插座', series:'DDR3', product_type:'插座', direction:'直', pin_count:'204P', pitch:'0.6mm', mount_type:'SMD', current:'1A', voltage:'2.5V', version:'DDR3', plating:'镀金', resin_material:'PA66', socket_style:'小型', memory_type:'SODIMM', operating_temp:'-25℃~85℃'}, price:'1.15', image_url:'https://picsum.photos/seed/OPODDR3SODIMM204P/300/300'},
+    {id:55, category:'memory_module', kind:'default', model:'OPO-DDR4-SODIMM-260P', manufacturer:'OPOYO', spec_data:{product_kind:'SODIMM插座', series:'DDR4', product_type:'插座', direction:'直', pin_count:'260P', pitch:'0.5mm', mount_type:'SMD', current:'1A', voltage:'2.5V', version:'DDR4', plating:'镀金', resin_material:'PA66', socket_style:'小型', memory_type:'SODIMM', operating_temp:'-25℃~85℃'}, price:'1.35', image_url:'https://picsum.photos/seed/OPODDR4SODIMM260P/300/300'},
+    // LVDS连接器
+    {id:56, category:'lvds', kind:'default', model:'OPO-LVDS-20P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'LVDS插座', series:'LVDS', product_type:'插座', direction:'直', pin_count:'20P', mount_type:'SMD', current:'0.5A', voltage:'50V', plating:'镀金'}, price:'0.42', image_url:'https://picsum.photos/seed/OPOLVDS20PSMD/300/300'},
+    {id:57, category:'lvds', kind:'default', model:'OPO-LVDS-30P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'LVDS插座', series:'LVDS', product_type:'插座', direction:'直', pin_count:'30P', mount_type:'SMD', current:'0.5A', voltage:'50V', plating:'镀金'}, price:'0.52', image_url:'https://picsum.photos/seed/OPOLVDS30PSMD/300/300'},
+    {id:58, category:'lvds', kind:'default', model:'OPO-LVDS-40P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'LVDS插座', series:'LVDS', product_type:'插座', direction:'直', pin_count:'40P', mount_type:'SMD', current:'0.5A', voltage:'50V', plating:'镀金闪金'}, price:'0.65', image_url:'https://picsum.photos/seed/OPOLVDS40PSMD/300/300'},
+    {id:59, category:'lvds', kind:'default', model:'OPO-LVDS-50P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'LVDS插座', series:'LVDS', product_type:'插座', direction:'直', pin_count:'50P', mount_type:'SMD', current:'0.5A', voltage:'50V', plating:'镀金闪金'}, price:'0.78', image_url:'https://picsum.photos/seed/OPOLVDS50PSMD/300/300'},
+    // 开关器件
+    {id:60, category:'switch_device', kind:'default', model:'OPO-TS-6X6-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'轻触开关', series:'TS6x6', product_type:'轻触', specification:'6x6x5', pitch:'6.5mm', actuation_force:'160gf', mount_type:'SMD', current:'50mA', voltage:'12V', version:'-', circuit_structure:'SPST', plating:'镀金', resin_material:'PA66', contact_type:'银合金', package_type:'编带', operating_temp:'-25℃~85℃'}, price:'0.18', image_url:'https://picsum.photos/seed/OPOTS6X6SMD/300/300'},
+    {id:61, category:'switch_device', kind:'default', model:'OPO-SS-12-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'拨动开关', series:'SS12', product_type:'拨动', specification:'12.6x5.6', pitch:'2.54mm', actuation_force:'-', mount_type:'DIP', current:'100mA', voltage:'24V', version:'-', circuit_structure:'SPDT', plating:'镀金', resin_material:'PA66', contact_type:'银合金', package_type:'盒装', operating_temp:'-25℃~85℃'}, price:'0.32', image_url:'https://picsum.photos/seed/OPOSS12DIP/300/300'},
+    {id:62, category:'switch_device', kind:'default', model:'OPO-TS-4P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'按键开关', series:'TS4P', product_type:'按键', specification:'12x12', pitch:'2.54mm', actuation_force:'250gf', mount_type:'DIP', current:'100mA', voltage:'24V', version:'-', circuit_structure:'SPST', plating:'镀金', resin_material:'PA66', contact_type:'银合金', package_type:'盒装', operating_temp:'-25℃~85℃'}, price:'0.28', image_url:'https://picsum.photos/seed/OPOTS4PDIP/300/300'},
+    {id:63, category:'switch_device', kind:'default', model:'OPO-DS-2P-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'检测开关', series:'DS2P', product_type:'检测', specification:'6x6', pitch:'5mm', actuation_force:'100gf', mount_type:'SMD', current:'50mA', voltage:'12V', version:'-', circuit_structure:'SPST', plating:'镀金', resin_material:'PA66', contact_type:'银合金', package_type:'编带', operating_temp:'-25℃~85℃'}, price:'0.22', image_url:'https://picsum.photos/seed/OPODS2PSMD/300/300'},
+    // IC/晶体管插座
+    {id:64, category:'ic_socket', kind:'default', model:'OPO-DIP-8-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'DIP插座', series:'DIP', product_type:'插座', package_spec:'DIP-8', pitch:'2.54mm', pin_count:'8P', mount_type:'DIP', hole_type:'圆孔', current:'1A', voltage:'100V', contact_material:'铜合金', contact_plating:'镀金', package_type:'编带', operating_temp:'-25℃~85℃'}, price:'0.15', image_url:'https://picsum.photos/seed/OPODIP8DIP/300/300'},
+    {id:65, category:'ic_socket', kind:'default', model:'OPO-PLCC-32-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'PLCC插座', series:'PLCC', product_type:'插座', package_spec:'PLCC-32', pitch:'1.27mm', pin_count:'32P', mount_type:'SMD', hole_type:'方孔', current:'1A', voltage:'100V', contact_material:'铜合金', contact_plating:'镀金', package_type:'托盘', operating_temp:'-25℃~85℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPOPLCC32SMD/300/300'},
+    {id:66, category:'ic_socket', kind:'default', model:'OPO-QFP-100-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'QFP插座', series:'QFP', product_type:'插座', package_spec:'QFP-100', pitch:'0.5mm', pin_count:'100P', mount_type:'SMD', hole_type:'方孔', current:'0.5A', voltage:'50V', contact_material:'铜合金', contact_plating:'镀金', package_type:'托盘', operating_temp:'-25℃~85℃'}, price:'1.85', image_url:'https://picsum.photos/seed/OPOQFP100SMD/300/300'},
+    {id:67, category:'ic_socket', kind:'default', model:'OPO-BGA-256-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'BGA插座', series:'BGA', product_type:'插座', package_spec:'BGA-256', pitch:'1.0mm', pin_count:'256P', mount_type:'SMD', hole_type:'方孔', current:'0.5A', voltage:'50V', contact_material:'铜合金', contact_plating:'镀金', package_type:'托盘', operating_temp:'-25℃~85℃'}, price:'3.85', image_url:'https://picsum.photos/seed/OPOBGA256SMD/300/300'},
+    // DC/AC电源连接器
+    {id:68, category:'power_connector', kind:'default', model:'OPO-DC-5.5-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'DC电源插座', series:'DC5.5', product_type:'插座', specification:'5.5x2.1', mount_type:'DIP', current:'5A', voltage:'24V', plating:'镀金', operating_temp:'-25℃~85℃'}, price:'0.35', image_url:'https://picsum.photos/seed/OPODC55DIP/300/300'},
+    {id:69, category:'power_connector', kind:'default', model:'OPO-DC-5.5-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'DC电源插座', series:'DC5.5', product_type:'插座', specification:'5.5x2.5', mount_type:'SMD', current:'5A', voltage:'24V', plating:'镀金', operating_temp:'-25℃~85℃'}, price:'0.38', image_url:'https://picsum.photos/seed/OPODC55SMD/300/300'},
+    {id:70, category:'power_connector', kind:'default', model:'OPO-AC-2P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'AC电源插座', series:'AC2P', product_type:'插座', specification:'2P', mount_type:'DIP', current:'10A', voltage:'250V', plating:'镀镍', operating_temp:'-25℃~85℃'}, price:'1.25', image_url:'https://picsum.photos/seed/OPOAC2PDIP/300/300'},
+    {id:71, category:'power_connector', kind:'default', model:'OPO-BANANA-4MM', manufacturer:'OPOYO', spec_data:{product_kind:'香蕉插座', series:'BANANA', product_type:'插座', specification:'4mm', mount_type:'DIP', current:'15A', voltage:'250V', plating:'镀金', operating_temp:'-25℃~85℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPOBANANA4MM/300/300'},
+    // 网络连接器(RJ45/RJ11)
+    {id:72, category:'network_connector', kind:'default', model:'OPO-RJ45-1P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'RJ45插座', series:'RJ45', product_type:'母座', direction:'直', pin_count:'8P', mount_type:'DIP', current:'1.5A', voltage:'50V', plating:'镀金', resin_material:'PA66', port_config:'单口', led_type:'无', data_rate:'1Gbps', contact_count:'8', operating_temp:'-25℃~85℃'}, price:'0.65', image_url:'https://picsum.photos/seed/OPORJ451PDIP/300/300'},
+    {id:73, category:'network_connector', kind:'default', model:'OPO-RJ45-2P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'RJ45插座', series:'RJ45', product_type:'母座', direction:'直', pin_count:'8P', mount_type:'DIP', current:'1.5A', voltage:'50V', plating:'镀金', resin_material:'PA66', port_config:'双口', led_type:'无', data_rate:'1Gbps', contact_count:'16', operating_temp:'-25℃~85℃'}, price:'1.15', image_url:'https://picsum.photos/seed/OPORJ452PDIP/300/300'},
+    {id:74, category:'network_connector', kind:'default', model:'OPO-RJ45-1P-LED-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'RJ45插座', series:'RJ45', product_type:'母座', direction:'直', pin_count:'8P', mount_type:'SMD', current:'1.5A', voltage:'50V', plating:'镀金', resin_material:'PA66', port_config:'单口', led_type:'绿黄', data_rate:'1Gbps', contact_count:'8', operating_temp:'-25℃~85℃'}, price:'1.35', image_url:'https://picsum.photos/seed/OPORJ451PLEDSMD/300/300'},
+    {id:75, category:'network_connector', kind:'default', model:'OPO-RJ11-6P-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'RJ11插座', series:'RJ11', product_type:'母座', direction:'直', pin_count:'6P', mount_type:'DIP', current:'1.5A', voltage:'50V', plating:'镀金', resin_material:'PA66', port_config:'单口', led_type:'无', data_rate:'100Mbps', contact_count:'6', operating_temp:'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPORJ116PDIP/300/300'},
+    // 音频器件-蜂鸣器
+    {id:76, category:'audio_device', kind:'buzzer', model:'OPO-BUZZ-12-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'压电蜂鸣器', series:'BZ12', product_type:'蜂鸣器', frequency:'4kHz', drive_mode:'他激', structure_type:'压电式', spl:'85dB', rated_voltage:'12V', working_voltage:'6V', working_current:'10mA', specification:'12x9.5', pitch:'5mm', mount_type:'DIP', operating_temp:'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPOBUZZ12DIP/300/300'},
+    {id:77, category:'audio_device', kind:'buzzer', model:'OPO-BUZZ-5-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'电磁蜂鸣器', series:'BZ5', product_type:'蜂鸣器', frequency:'2kHz', drive_mode:'自激', structure_type:'电磁式', spl:'85dB', rated_voltage:'5V', working_voltage:'5V', working_current:'30mA', specification:'9x9', pitch:'5mm', mount_type:'SMD', operating_temp:'-25℃~85℃'}, price:'0.38', image_url:'https://picsum.photos/seed/OPOBUZZ5SMD/300/300'},
+    {id:78, category:'audio_device', kind:'buzzer', model:'OPO-BUZZ-9-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'有源蜂鸣器', series:'BZ9', product_type:'蜂鸣器', frequency:'2.7kHz', drive_mode:'自激', structure_type:'电磁式', spl:'87dB', rated_voltage:'9V', working_voltage:'9V', working_current:'30mA', specification:'12x9.5', pitch:'5mm', mount_type:'DIP', operating_temp:'-25℃~85℃'}, price:'0.42', image_url:'https://picsum.photos/seed/OPOBUZZ9DIP/300/300'},
+    // 音频器件-咪头/麦克风
+    {id:79, category:'audio_device', kind:'microphone', model:'OPO-MIC-9.4-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'驻极体咪头', series:'MIC94', product_type:'咪头', directivity:'全向', sensitivity:'-40dB', snr:'60dB', output_impedance:'2.2kΩ', working_voltage:'2V', working_current:'0.5mA', specification:'9.4x6.5', pitch:'5mm', mount_type:'DIP', operating_temp:'-25℃~85℃'}, price:'0.35', image_url:'https://picsum.photos/seed/OPOMIC94DIP/300/300'},
+    {id:80, category:'audio_device', kind:'microphone', model:'OPO-MIC-6-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'驻极体咪头', series:'MIC6', product_type:'咪头', directivity:'单向', sensitivity:'-38dB', snr:'62dB', output_impedance:'1kΩ', working_voltage:'2V', working_current:'0.5mA', specification:'6x5', pitch:'3.5mm', mount_type:'DIP', operating_temp:'-25℃~85℃'}, price:'0.28', image_url:'https://picsum.photos/seed/OPOMIC6DIP/300/300'},
+    {id:81, category:'audio_device', kind:'microphone', model:'OPO-MIC-DYN-DIP', manufacturer:'OPOYO', spec_data:{product_kind:'动圈咪头', series:'MICY', product_type:'咪头', directivity:'单向', sensitivity:'-55dB', snr:'65dB', output_impedance:'600Ω', working_voltage:'-', working_current:'-', specification:'9.4x6.5', pitch:'5mm', mount_type:'DIP', operating_temp:'-25℃~85℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPOMICDYNDIP/300/300'},
+    // 音频器件-MEMS麦克风
+    {id:82, category:'audio_device', kind:'mems_mic', model:'OPO-MEMS-ANA-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'MEMS麦克风', series:'MEMSA', product_type:'麦克风', directivity:'全向', sensitivity:'-38dB', snr:'65dB', output_type:'模拟', impedance:'100Ω', frequency_range:'20Hz-20kHz', working_voltage:'1.8V', working_current:'0.1mA', specification:'4.7x3.6', pitch:'-', mount_type:'SMD', operating_temp:'-25℃~85℃'}, price:'0.95', image_url:'https://picsum.photos/seed/OPOMEMSANASMD/300/300'},
+    {id:83, category:'audio_device', kind:'mems_mic', model:'OPO-MEMS-PDM-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'MEMS麦克风', series:'MEMSP', product_type:'麦克风', directivity:'全向', sensitivity:'-38dB', snr:'65dB', output_type:'数字PDM', impedance:'100Ω', frequency_range:'20Hz-20kHz', working_voltage:'1.8V', working_current:'0.1mA', specification:'4.7x3.6', pitch:'-', mount_type:'SMD', operating_temp:'-25℃~85℃'}, price:'1.15', image_url:'https://picsum.photos/seed/OPOMEMSPDMSMD/300/300'},
+    {id:84, category:'audio_device', kind:'mems_mic', model:'OPO-MEMS-I2S-SMD', manufacturer:'OPOYO', spec_data:{product_kind:'MEMS麦克风', series:'MEMSI', product_type:'麦克风', directivity:'全向', sensitivity:'-40dB', snr:'65dB', output_type:'数字I2S', impedance:'100Ω', frequency_range:'20Hz-20kHz', working_voltage:'1.8V', working_current:'0.1mA', specification:'4.7x3.6', pitch:'-', mount_type:'SMD', operating_temp:'-25℃~85℃'}, price:'1.35', image_url:'https://picsum.photos/seed/OPOMEMSI2SSMD/300/300'},
+    // 圆形连接器
+    {id:85, category:'circular_connector', kind:'default', model:'OPO-M12-4P-M', manufacturer:'OPOYO', spec_data:{'product_kind':'圆形连接器','series':'M12','product_type':'插头','specification':'M12x1','gender':'公','mount_type':'SMD','current':'2A','voltage':'60V','contact_material':'铜合金','contact_plating':'镀金','operating_temp':'-25℃~85℃'}, price:'0.85', image_url:'https://picsum.photos/seed/OPOM124PM/300/300'},
+    {id:86, category:'circular_connector', kind:'default', model:'OPO-M12-8P-F', manufacturer:'OPOYO', spec_data:{'product_kind':'圆形连接器','series':'M12','product_type':'插座','specification':'M12x1','gender':'母','mount_type':'SMD','current':'2A','voltage':'60V','contact_material':'铜合金','contact_plating':'镀金','operating_temp':'-25℃~85℃'}, price:'0.95', image_url:'https://picsum.photos/seed/OPOM128PF/300/300'},
+    {id:87, category:'circular_connector', kind:'default', model:'OPO-M8-3P-M', manufacturer:'OPOYO', spec_data:{'product_kind':'圆形连接器','series':'M8','product_type':'插头','specification':'M8x1','gender':'公','mount_type':'DIP','current':'2A','voltage':'60V','contact_material':'铜合金','contact_plating':'镀金','operating_temp':'-25℃~85℃'}, price:'0.75', image_url:'https://picsum.photos/seed/OPOM83PM/300/300'},
+    {id:88, category:'circular_connector', kind:'default', model:'OPO-M5-4P-F', manufacturer:'OPOYO', spec_data:{'product_kind':'圆形连接器','series':'M5','product_type':'插座','specification':'M5x0.5','gender':'母','mount_type':'DIP','current':'1A','voltage':'60V','contact_material':'铜合金','contact_plating':'镀金','operating_temp':'-25℃~85℃'}, price:'0.65', image_url:'https://picsum.photos/seed/OPOM54PF/300/300'},
+    // Micro Match
+    {id:89, category:'micro_match', kind:'default', model:'OPO-MM-8P-M', manufacturer:'OPOYO', spec_data:{'product_kind':'Micro Match','series':'MM8','product_type':'插头','specification':'1.27mm','gender':'公','direction':'直','mount_type':'SMD','current':'2A','voltage':'60V','plating':'镀金','resin_material':'PA66','operating_temp':'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPOMM8PM/300/300'},
+    {id:90, category:'micro_match', kind:'default', model:'OPO-MM-8P-F', manufacturer:'OPOYO', spec_data:{'product_kind':'Micro Match','series':'MM8','product_type':'插座','specification':'1.27mm','gender':'母','direction':'直','mount_type':'SMD','current':'2A','voltage':'60V','plating':'镀金','resin_material':'PA66','operating_temp':'-25℃~85℃'}, price:'0.48', image_url:'https://picsum.photos/seed/OPOMM8PF/300/300'},
+    {id:91, category:'micro_match', kind:'default', model:'OPO-MM-14P-M', manufacturer:'OPOYO', spec_data:{'product_kind':'Micro Match','series':'MM14','product_type':'插头','specification':'1.27mm','gender':'公','direction':'弯','mount_type':'SMD','current':'2A','voltage':'60V','plating':'镀金','resin_material':'PA66','operating_temp':'-25℃~85℃'}, price:'0.65', image_url:'https://picsum.photos/seed/OPOMM14PM/300/300'},
+    {id:92, category:'micro_match', kind:'default', model:'OPO-MM-14P-F', manufacturer:'OPOYO', spec_data:{'product_kind':'Micro Match','series':'MM14','product_type':'插座','specification':'1.27mm','gender':'母','direction':'直','mount_type':'SMD','current':'2A','voltage':'60V','plating':'镀金','resin_material':'PA66','operating_temp':'-25℃~85℃'}, price:'0.68', image_url:'https://picsum.photos/seed/OPOMM14PF/300/300'},
+    // FFC连接线
+    {id:93, category:'ffc_cable', kind:'default', model:'OPO-FFC-0.5-10P-50', manufacturer:'OPOYO', spec_data:{'product_kind':'FFC连接线','series':'FFC0.5','product_type':'连接线','specification':'0.5mm 10P','pitch':'0.5mm','contact_count':'10P','total_length':'50mm','insert_thickness':'0.3mm','current':'0.5A','voltage':'30V','operating_temp':'-25℃~85℃'}, price:'0.35', image_url:'https://picsum.photos/seed/OPOFFC0510P50/300/300'},
+    {id:94, category:'ffc_cable', kind:'default', model:'OPO-FFC-0.5-20P-80', manufacturer:'OPOYO', spec_data:{'product_kind':'FFC连接线','series':'FFC0.5','product_type':'连接线','specification':'0.5mm 20P','pitch':'0.5mm','contact_count':'20P','total_length':'80mm','insert_thickness':'0.3mm','current':'0.5A','voltage':'30V','operating_temp':'-25℃~85℃'}, price:'0.55', image_url:'https://picsum.photos/seed/OPOFFC0520P80/300/300'},
+    {id:95, category:'ffc_cable', kind:'default', model:'OPO-FFC-1.0-10P-50', manufacturer:'OPOYO', spec_data:{'product_kind':'FFC连接线','series':'FFC1.0','product_type':'连接线','specification':'1.0mm 10P','pitch':'1.0mm','contact_count':'10P','total_length':'50mm','insert_thickness':'0.8mm','current':'1A','voltage':'100V','operating_temp':'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPOFFC1010P50/300/300'},
+    {id:96, category:'ffc_cable', kind:'default', model:'OPO-FFC-1.0-20P-100', manufacturer:'OPOYO', spec_data:{'product_kind':'FFC连接线','series':'FFC1.0','product_type':'连接线','specification':'1.0mm 20P','pitch':'1.0mm','contact_count':'20P','total_length':'100mm','insert_thickness':'0.8mm','current':'1A','voltage':'100V','operating_temp':'-25℃~85℃'}, price:'0.75', image_url:'https://picsum.photos/seed/OPOFFC1020P100/300/300'},
+    // 接线端子
+    {id:97, category:'terminal_block', kind:'default', model:'OPO-TB-2.54-2P-GREEN', manufacturer:'OPOYO', spec_data:{'product_kind':'接线端子','series':'TB2.54','product_type':'端子','specification':'2.54mm 2P','pitch':'2.54mm','mount_type':'DIP','row_count':'单排','current':'6A','voltage':'300V','operating_temp':'-25℃~85℃'}, price:'0.25', image_url:'https://picsum.photos/seed/OPOTB2542PGREEN/300/300'},
+    {id:98, category:'terminal_block', kind:'default', model:'OPO-TB-3.5-3P-BLUE', manufacturer:'OPOYO', spec_data:{'product_kind':'接线端子','series':'TB3.5','product_type':'端子','specification':'3.5mm 3P','pitch':'3.5mm','mount_type':'DIP','row_count':'单排','current':'6A','voltage':'300V','operating_temp':'-25℃~85℃'}, price:'0.32', image_url:'https://picsum.photos/seed/OPOTB353PBLUE/300/300'},
+    {id:99, category:'terminal_block', kind:'default', model:'OPO-TB-5.0-2P-DIP', manufacturer:'OPOYO', spec_data:{'product_kind':'接线端子','series':'TB5.0','product_type':'端子','specification':'5.0mm 2P','pitch':'5.0mm','mount_type':'DIP','row_count':'单排','current':'10A','voltage':'300V','operating_temp':'-25℃~85℃'}, price:'0.45', image_url:'https://picsum.photos/seed/OPOTB502PDIP/300/300'},
+    {id:100, category:'terminal_block', kind:'default', model:'OPO-TB-5.08-3P-DIP', manufacturer:'OPOYO', spec_data:{'product_kind':'接线端子','series':'TB5.08','product_type':'端子','specification':'5.08mm 3P','pitch':'5.08mm','mount_type':'DIP','row_count':'双排','current':'10A','voltage':'300V','operating_temp':'-25℃~85℃'}, price:'0.68', image_url:'https://picsum.photos/seed/OPOTB5083PDIP/300/300'},
+    // 其他连接器
+    {id:101, category:'other_connector', kind:'default', model:'OPO-OTHER-2.54-2P', manufacturer:'OPOYO', spec_data:{'product_kind':'其他连接器','series':'OT254','product_type':'其他','specification':'2.54mm 2P','pitch':'2.54mm','mount_type':'DIP','row_count':'单排','current':'3A','voltage':'250V','operating_temp':'-25℃~85℃'}, price:'0.15', image_url:'https://picsum.photos/seed/OPOOTHER2542P/300/300'},
+    {id:102, category:'other_connector', kind:'default', model:'OPO-OTHER-3.96-3P', manufacturer:'OPOYO', spec_data:{'product_kind':'其他连接器','series':'OT396','product_type':'其他','specification':'3.96mm 3P','pitch':'3.96mm','mount_type':'DIP','row_count':'单排','current':'3A','voltage':'250V','operating_temp':'-25℃~85℃'}, price:'0.22', image_url:'https://picsum.photos/seed/OPOOTHER3963P/300/300'},
+    {id:103, category:'other_connector', kind:'default', model:'OPO-OTHER-2.0-4P-SMD', manufacturer:'OPOYO', spec_data:{'product_kind':'其他连接器','series':'OT20','product_type':'其他','specification':'2.0mm 4P','pitch':'2.0mm','mount_type':'SMD','row_count':'单排','current':'3A','voltage':'250V','operating_temp':'-25℃~85℃'}, price:'0.18', image_url:'https://picsum.photos/seed/OPOOTHER204PSMD/300/300'},
+    {id:104, category:'other_connector', kind:'default', model:'OPO-OTHER-2.54-2X5P', manufacturer:'OPOYO', spec_data:{'product_kind':'其他连接器','series':'OT254','product_type':'其他','specification':'2.54mm 2x5P','pitch':'2.54mm','mount_type':'DIP','row_count':'双排','current':'3A','voltage':'250V','operating_temp':'-25℃~85℃'}, price:'0.35', image_url:'https://picsum.photos/seed/OPOOTHER2542X5P/300/300'}
+  ]
+};
+
+// ==================== 状态 ====================
+let state = {
+  loggedIn: false,
+  categories: FALLBACK_DATA.categories,
+  products: [],
+  currentCategoryId: 'bar_connector',
+  currentKindKey: '',
+  loading: true,
+  message: null,
+  messageType: null,
+  modal: null,
+  uploadModal: null,
+  uploadCategory: '',
+  uploadKind: '',
+  uploadPreview: [],
+  uploadFileName: '',
+  readOnly: false
+};
+
+// ==================== 初始化 ====================
+function init() {
+  const saved = sessionStorage.getItem('opoyo_admin_login');
+  if (saved === '1') state.loggedIn = true;
+  render();
+  if (state.loggedIn) loadData();
+}
+
+async function loadData() {
+  state.loading = true;
+  state.readOnly = false;
+  render();
+
+  // 未配置 Supabase 时进入本地示例数据模式
+  if (!SUPABASE_URL || !SUPABASE_KEY) {
+    state.categories = FALLBACK_DATA.categories;
+    state.products = FALLBACK_DATA.products.slice();
+    initCategoryAndKind();
+    state.loading = false;
+    showMessage('当前使用内嵌示例数据（本地模式，可编辑但刷新后会重置）。请在 admin.html 中填入 OPOYO 项目的 SUPABASE_URL 和 SUPABASE_KEY 后启用数据库持久化。', 'info');
+    render();
+    return;
+  }
+
+  if (!_supabaseClient) {
+    for (let i = 0; i < 30; i++) {
+      await new Promise(r => setTimeout(r, 100));
+      if (initSupabaseClient()) break;
+      if (window.__supabaseLoadFailed) break;
+    }
+  }
+  if (!_supabaseClient) {
+    const reason = window.__supabaseLoadFailed ? 'CDN 加载失败' : 'SDK 加载超时';
+    showMessage('Supabase 未就绪（' + reason + '），已切换到内嵌示例数据（只读）', 'error');
+    state.categories = FALLBACK_DATA.categories;
+    state.products = FALLBACK_DATA.products.slice();
+    initCategoryAndKind();
+    state.readOnly = true;
+    state.loading = false;
+    render();
+    return;
+  }
+  try {
+    const [{ data: cats, error: err1 }, { data: prods, error: err2 }] = await Promise.all([
+      _supabaseClient.from('categories').select('*'),
+      _supabaseClient.from('products').select('*')
+    ]);
+    if (err1) throw err1;
+    if (err2) throw err2;
+    // 数据库字段映射：name/config -> 代码使用的 display_name/kinds_config
+    state.categories = (cats || []).map(c => {
+      let kindsConfig = c.kinds_config;
+      if (!kindsConfig && c.config) {
+        if (Array.isArray(c.config.filters)) {
+          kindsConfig = { kinds: [{ key: 'default', name: c.name || c.display_name, filters: c.config.filters }] };
+        } else if (c.config.kinds) {
+          kindsConfig = c.config;
+        } else {
+          kindsConfig = { kinds: [{ key: 'default', name: c.name || c.display_name, filters: [] }] };
+        }
+      }
+      if (!kindsConfig) {
+        kindsConfig = { kinds: [{ key: 'default', name: c.name || c.display_name, filters: [] }] };
+      }
+      return {
+        ...c,
+        display_name: c.display_name || c.name,
+        kinds_config: kindsConfig
+      };
+    });
+    state.products = (prods || []).map(p => ({
+      ...p,
+      kind: p.kind || 'default'
+    }));
+    initCategoryAndKind();
+  } catch (e) {
+    console.error(e);
+    showMessage('数据库连接失败：' + e.message + '，已切换到内嵌示例数据（只读）', 'error');
+    state.categories = FALLBACK_DATA.categories;
+    state.products = FALLBACK_DATA.products.slice();
+    initCategoryAndKind();
+    state.readOnly = true;
+  }
+  state.loading = false;
+  render();
+}
+
+function initCategoryAndKind() {
+  if (!state.categories.length) return;
+  const cat = state.categories.find(c => c.id === state.currentCategoryId) || state.categories[0];
+  state.currentCategoryId = cat.id;
+  const kinds = cat.kinds_config?.kinds || [];
+  state.currentKindKey = kinds.length ? kinds[0].key : '';
+}
+
+function getCategory() {
+  return state.categories.find(c => c.id === state.currentCategoryId) || state.categories[0];
+}
+function getKinds() {
+  return getCategory()?.kinds_config?.kinds || [];
+}
+function getCurrentKind() {
+  return getKinds().find(k => k.key === state.currentKindKey) || getKinds()[0];
+}
+function getFilteredProducts() {
+  return state.products.filter(p => p.category === state.currentCategoryId && p.kind === state.currentKindKey);
+}
+
+function showMessage(text, type) {
+  state.message = text;
+  state.messageType = type;
+  render();
+  setTimeout(() => { state.message = null; render(); }, 6000);
+}
+
+// ==================== 登录 ====================
+function login(password) {
+  if (password === undefined) {
+    const input = document.getElementById('pwd');
+    password = input ? input.value : '';
+  }
+  if (password === ADMIN_PASSWORD) {
+    state.loggedIn = true;
+    sessionStorage.setItem('opoyo_admin_login', '1');
+    loadData();
+  } else {
+    showMessage('密码错误', 'error');
+    render();
+  }
+}
+function logout() {
+  state.loggedIn = false;
+  sessionStorage.removeItem('opoyo_admin_login');
+  render();
+}
+
+// ==================== 产品 CRUD ====================
+function openAddModal() {
+  const kind = getCurrentKind();
+  if (!kind) return;
+  state.modal = {
+    mode: 'add',
+    product: {
+      category: state.currentCategoryId,
+      kind: kind.key,
+      model: '',
+      manufacturer: '',
+      image_url: '',
+      price: '',
+      datasheet_url: '',
+      remarks: '',
+      spec_data: {}
+    }
+  };
+  render();
+}
+function openEditModal(product) {
+  state.modal = {
+    mode: 'edit',
+    product: { ...product, spec_data: { ...product.spec_data } }
+  };
+  render();
+}
+function closeModal() {
+  state.modal = null;
+  render();
+}
+function updateSpecField(key, value) {
+  state.modal.product.spec_data[key] = value;
+  render();
+}
+function updateProductField(key, value) {
+  state.modal.product[key] = value;
+  render();
+}
+async function saveProduct() {
+  const p = state.modal.product;
+  if (!p.model || !p.manufacturer) {
+    showMessage('型号和制造商为必填项', 'error');
+    return;
+  }
+  if (state.readOnly) {
+    showMessage('当前为只读模式，无法保存', 'error');
+    return;
+  }
+
+  // 本地模式：直接操作内存数据
+  if (!SUPABASE_URL || !SUPABASE_KEY || !_supabaseClient) {
+    if (state.modal.mode === 'add') {
+      const newId = state.products.length ? Math.max(...state.products.map(x => x.id || 0)) + 1 : 1;
+      state.products.push({
+        id: newId,
+        category: p.category,
+        kind: p.kind,
+        model: p.model,
+        manufacturer: p.manufacturer,
+        spec_data: p.spec_data,
+        price: p.price,
+        datasheet_url: p.datasheet_url,
+        image_url: p.image_url,
+        remarks: p.remarks
+      });
+      showMessage('添加成功（本地模式）', 'success');
+    } else {
+      const idx = state.products.findIndex(x => x.id === p.id);
+      if (idx >= 0) {
+        state.products[idx] = {
+          id: p.id,
+          category: p.category,
+          kind: p.kind,
+          model: p.model,
+          manufacturer: p.manufacturer,
+          spec_data: p.spec_data,
+          price: p.price,
+          datasheet_url: p.datasheet_url,
+          image_url: p.image_url,
+          remarks: p.remarks
+        };
+        showMessage('更新成功（本地模式）', 'success');
+      } else {
+        showMessage('未找到要更新的产品', 'error');
+        return;
+      }
+    }
+    state.modal = null;
+    render();
+    return;
+  }
+
+  const payload = {
+    category: p.category,
+    kind: p.kind,
+    model: p.model,
+    manufacturer: p.manufacturer,
+    spec_data: p.spec_data,
+    price: p.price,
+    datasheet_url: p.datasheet_url,
+    image_url: p.image_url,
+    remarks: p.remarks
+  };
+  try {
+    if (state.modal.mode === 'add') {
+      const { error } = await _supabaseClient.from('products').insert(payload);
+      if (error) throw error;
+      showMessage('添加成功', 'success');
+    } else {
+      const { error } = await _supabaseClient.from('products').update(payload).eq('id', p.id);
+      if (error) throw error;
+      showMessage('更新成功', 'success');
+    }
+    state.modal = null;
+    await loadData();
+  } catch (e) {
+    showMessage('保存失败：' + e.message, 'error');
+  }
+}
+async function deleteProduct(id) {
+  if (!confirm('确定删除这条产品？')) return;
+  if (state.readOnly) {
+    showMessage('当前为只读模式，无法删除', 'error');
+    return;
+  }
+
+  // 本地模式：直接操作内存数据
+  if (!SUPABASE_URL || !SUPABASE_KEY || !_supabaseClient) {
+    state.products = state.products.filter(x => x.id !== id);
+    showMessage('删除成功（本地模式）', 'success');
+    render();
+    return;
+  }
+
+  try {
+    const { error } = await _supabaseClient.from('products').delete().eq('id', id);
+    if (error) throw error;
+    showMessage('删除成功', 'success');
+    await loadData();
+  } catch (e) {
+    showMessage('删除失败：' + e.message, 'error');
+  }
+}
+
+// ==================== 渲染 ====================
+function render() {
+  const app = document.getElementById('app');
+  if (!state.loggedIn) {
+    app.innerHTML = renderLogin();
+    return;
+  }
+  app.innerHTML = renderAdmin();
+  bindAdminEvents();
+}
+
+function renderLogin() {
+  return `
+    <div class="login-box">
+      <h2>OPOYO 欧友连接器后台管理</h2>
+      ${state.message ? `<div class="error-msg">${state.message}</div>` : ''}
+      <input type="password" id="pwd" placeholder="请输入密码" onkeydown="if(event.key==='Enter') login()">
+      <button class="btn btn-primary" onclick="login()">登录</button>
+    </div>
+  `;
+}
+
+function renderAdmin() {
+  return `
+    <div class="wrap">
+      <header>
+        <div>
+          <h1>OPOYO 欧友连接器参数筛选器 - 后台管理</h1>
+          <p>管理 条形连接器、排针排母、板对板、USB、FPC、卡座、音频/视频连接器型号与参数</p>
+        </div>
+        <button class="btn btn-default" onclick="openUploadModal()">表格批量上传</button>
+        <button class="btn btn-default" onclick="logout()">退出登录</button>
+      </header>
+      ${state.message ? `<div class="status-tip ${state.messageType}">${state.message}</div>` : ''}
+      <div class="cat-bar">
+        ${state.categories.map(cat => {
+          const active = cat.id === state.currentCategoryId ? 'active' : '';
+          return `<button class="cat-btn ${active}" data-id="${cat.id}">${cat.display_name}</button>`;
+        }).join('')}
+      </div>
+      <div class="panel">
+        ${state.loading ? '<div class="loading">正在加载数据...</div>' : renderKindPanel()}
+      </div>
+    </div>
+    ${state.modal ? renderModal() : ''}
+    ${state.uploadModal ? renderUploadModal() : ''}
+  `;
+}
+
+function renderKindPanel() {
+  const kinds = getKinds();
+  const kind = getCurrentKind();
+  if (!kind) return '<div class="empty-state">当前分类没有配置子类型</div>';
+  const products = getFilteredProducts();
+  return `
+    ${kinds.length > 1 ? `
+      <div class="kind-bar">
+        ${kinds.map(k => {
+          const active = k.key === state.currentKindKey ? 'active' : '';
+          return `<button class="kind-btn ${active}" data-key="${k.key}">${k.name}</button>`;
+        }).join('')}
+      </div>
+    ` : ''}
+    <div class="toolbar">
+      <div><strong>${kind.name}</strong>（共 ${products.length} 条）</div>
+      <button class="btn btn-primary" onclick="openAddModal()">+ 添加型号</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>型号</th><th>制造商</th>${kind.filters.map(f => `<th>${escapeHtml(f.name)}</th>`).join('')}<th>参考价格</th><th>数据手册</th><th>备注</th><th>操作</th></tr>
+        </thead>
+        <tbody>
+          ${products.length ? products.map(p => `
+            <tr>
+              <td>${p.id}</td>
+              <td><div style="display:flex;align-items:center;gap:6px;">${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" style="width:36px;height:36px;object-fit:cover;border-radius:4px;border:1px solid #e0e0e0;cursor:pointer;" onclick="window.open('${escapeHtml(p.image_url)}','_blank')" onerror="this.style.display='none'">` : ''}<span>${escapeHtml(p.model)}</span></div></td>
+              <td>${escapeHtml(p.manufacturer)}</td>
+              ${kind.filters.map(f => `<td>${escapeHtml(p.spec_data?.[f.key] || '-')}</td>`).join('')}
+              <td>${escapeHtml(p.price || '-')}</td>
+              <td>${p.datasheet_url ? `<a href="${escapeHtml(p.datasheet_url)}" target="_blank">链接</a>` : '-'}</td><td>${escapeHtml(p.remarks || '-')}</td>
+              <td class="actions">
+                <button class="btn btn-primary" onclick="openEditModal(${JSON.stringify(p).replace(/"/g, '&quot;')})">编辑</button>
+                <button class="btn btn-danger" onclick="deleteProduct(${p.id})">删除</button>
+              </td>
+            </tr>
+          `).join('') : `<tr><td colspan="${4 + kind.filters.length}" class="empty-state">该子类型下暂无产品</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderModal() {
+  const p = state.modal.product;
+  const kind = getCurrentKind();
+  const title = state.modal.mode === 'add' ? '添加型号' : '编辑型号';
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <div class="modal-header">
+          <h3>${title}</h3>
+          <button class="modal-close" onclick="closeModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-row">
+            <div class="form-group">
+              <label>型号 *</label>
+              <input type="text" value="${escapeHtml(p.model)}" oninput="updateProductField('model', this.value)">
+            </div>
+            <div class="form-group">
+              <label>制造商 *</label>
+              <input type="text" value="${escapeHtml(p.manufacturer)}" oninput="updateProductField('manufacturer', this.value)">
+            </div>
+          </div>
+          <div class="form-row">
+            ${kind.filters.map(f => `
+              <div class="form-group">
+                <label>${escapeHtml(f.name)}</label>
+                <input type="text" value="${escapeHtml(p.spec_data?.[f.key] || '')}" oninput="updateSpecField('${f.key}', this.value)">
+              </div>
+            `).join('')}
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>参考价格</label>
+              <input type="text" value="${escapeHtml(p.price)}" oninput="updateProductField('price', this.value)">
+            </div>
+            <div class="form-group">
+              <label>数据手册链接</label>
+              <input type="text" value="${escapeHtml(p.datasheet_url)}" oninput="updateProductField('datasheet_url', this.value)">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full">
+              <label>产品图片链接（外链 URL，留空则不显示图片）</label>
+              <input type="text" value="${escapeHtml(p.image_url || '')}" oninput="updateProductField('image_url', this.value)" placeholder="https://example.com/product.jpg">
+              ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="预览" style="margin-top:8px;max-width:140px;max-height:140px;border-radius:6px;border:1px solid #e0e0e0;" onerror="this.outerHTML='<span style=&quot;color:#999;font-size:12px;&quot;>图片链接无效</span>'">` : '<div style="margin-top:8px;color:#999;font-size:12px;">未设置图片</div>'}
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group full">
+              <label>备注</label>
+              <textarea rows="2" oninput="updateProductField('remarks', this.value)" placeholder="可选备注信息">${escapeHtml(p.remarks || '')}</textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-default" onclick="closeModal()">取消</button>
+          <button class="btn btn-primary" onclick="saveProduct()">保存</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function bindAdminEvents() {
+  document.querySelectorAll('.cat-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.currentCategoryId = btn.dataset.id;
+      initCategoryAndKind();
+      render();
+    });
+  });
+  document.querySelectorAll('.kind-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.currentKindKey = btn.dataset.key;
+      render();
+    });
+  });
+}
+
+function escapeHtml(text) {
+  if (text === null || text === undefined) return '';
+  const div = document.createElement('div');
+  div.textContent = String(text);
+  return div.innerHTML;
+}
+
+
+// ==================== 表格批量上传 ====================
+function openUploadModal() {
+  state.uploadModal = true;
+  state.uploadCategory = state.currentCategoryId || (state.categories[0] && state.categories[0].id) || '';
+  const kinds = getCatKinds(state.uploadCategory);
+  state.uploadKind = (kinds[0] && kinds[0].key) || 'default';
+  state.uploadPreview = [];
+  state.uploadFileName = '';
+  render();
+}
+function closeUploadModal() {
+  state.uploadModal = null;
+  state.uploadPreview = [];
+  state.uploadFileName = '';
+  render();
+}
+function getCatKinds(catId) {
+  const cat = state.categories.find(c => c.id === catId);
+  if (!cat) return [];
+  return (cat.kinds_config && cat.kinds_config.kinds) ? cat.kinds_config.kinds : [];
+}
+function getKindFilters(catId, kindKey) {
+  const kinds = getCatKinds(catId);
+  const kind = kinds.find(k => k.key === kindKey) || kinds[0] || { filters: [] };
+  return kind.filters || [];
+}
+function onUploadCatChange() {
+  const sel = document.getElementById('uploadCat');
+  state.uploadCategory = sel ? sel.value : '';
+  const kinds = getCatKinds(state.uploadCategory);
+  state.uploadKind = (kinds[0] && kinds[0].key) || 'default';
+  state.uploadPreview = [];
+  render();
+}
+function onUploadKindChange() {
+  const sel = document.getElementById('uploadKind');
+  state.uploadKind = sel ? sel.value : 'default';
+  state.uploadPreview = [];
+  render();
+}
+function downloadTemplate() {
+  const catId = state.uploadCategory;
+  const kindKey = state.uploadKind;
+  if (!catId) { showMessage('请先选择子类型', 'error'); return; }
+  const filters = getKindFilters(catId, kindKey);
+  const headers = ['型号','制造商','参考价格','图片URL','数据手册URL','备注'].concat(filters.map(f => f.name));
+  const csv = '﻿' + headers.join(',') + '\n';
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '上传模板_' + catId + '_' + kindKey + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showMessage('模板已下载，请按表头填写后上传', 'success');
+}
+function parseCsv(text) {
+  const rows = [];
+  let row = []; let field = ''; let inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"') { if (text[i + 1] === '"') { field += '"'; i++; } else { inQuotes = false; } }
+      else field += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === ',') { row.push(field); field = ''; }
+      else if (ch === '\r') { /* ignore */ }
+      else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+      else field += ch;
+    }
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(c => (c || '').trim() !== ''));
+}
+function buildProductFromRow(row, headers, catId, kindKey) {
+  const filters = getKindFilters(catId, kindKey);
+  const get = (cn) => { const idx = headers.indexOf(cn); return idx >= 0 ? (row[idx] || '').trim() : ''; };
+  const spec_data = {};
+  filters.forEach(f => { const v = get(f.name); if (v) spec_data[f.key] = v; });
+  return {
+    category: catId,
+    kind: kindKey,
+    model: get('型号'),
+    manufacturer: get('制造商'),
+    price: get('参考价格'),
+    image_url: get('图片URL'),
+    datasheet_url: get('数据手册URL'),
+    remarks: get('备注'),
+    spec_data
+  };
+}
+function onCsvFile(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  state.uploadFileName = file.name;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const raw = String(reader.result).replace(/^﻿/, '');
+    const rows = parseCsv(raw);
+    if (rows.length < 2) { showMessage('文件没有可解析的数据行', 'error'); return; }
+    const headers = rows[0].map(h => (h || '').trim());
+    const products = rows.slice(1).map(r => buildProductFromRow(r, headers, state.uploadCategory, state.uploadKind));
+    state.uploadPreview = products;
+    const valid = products.filter(p => p.model && p.manufacturer).length;
+    showMessage('已解析 ' + products.length + ' 条，其中 ' + valid + ' 条含型号和制造商', 'info');
+    render();
+  };
+  reader.onerror = () => { showMessage('文件读取失败', 'error'); };
+  reader.readAsText(file, 'UTF-8');
+}
+async function confirmUpload() {
+  if (!state.uploadPreview.length) { showMessage('没有可上传的数据', 'error'); return; }
+  if (state.readOnly) { showMessage('当前为只读模式，无法上传', 'error'); return; }
+  const invalid = state.uploadPreview.filter(p => !p.model || !p.manufacturer);
+  if (invalid.length) { showMessage('有 ' + invalid.length + ' 行缺少型号或制造商，请检查后重试', 'error'); return; }
+  if (!_supabaseClient) {
+    let maxId = state.products.length ? Math.max.apply(null, state.products.map(x => x.id || 0)) : 0;
+    state.uploadPreview.forEach(p => { maxId++; state.products.push(Object.assign({ id: maxId }, p)); });
+    showMessage('成功添加 ' + state.uploadPreview.length + ' 条（本地模式）', 'success');
+    closeUploadModal();
+    render();
+    return;
+  }
+  try {
+    const payloads = state.uploadPreview.map(p => ({
+      category: p.category, kind: p.kind, model: p.model, manufacturer: p.manufacturer,
+      spec_data: p.spec_data, price: p.price, image_url: p.image_url, datasheet_url: p.datasheet_url, remarks: p.remarks
+    }));
+    const { error } = await _supabaseClient.from('products').insert(payloads);
+    if (error) throw error;
+    showMessage('成功上传 ' + payloads.length + ' 条产品', 'success');
+    closeUploadModal();
+    await loadData();
+  } catch (e) {
+    showMessage('上传失败：' + (e.message || JSON.stringify(e)), 'error');
+  }
+}
+function renderUploadModal() {
+  const cats = state.categories;
+  const kinds = getCatKinds(state.uploadCategory);
+  const preview = state.uploadPreview.slice(0, 8);
+  return `
+    <div class="modal-overlay" onclick="if(event.target===this) closeUploadModal()">
+      <div class="modal upload-modal">
+        <div class="modal-header">
+          <h3>表格批量上传产品</h3>
+          <button class="modal-close" onclick="closeUploadModal()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="upload-tip">
+            1. 先选择分类与子类型，点 <code>下载模板</code> 获取 CSV 表头；<br>
+            2. 在表格中按列填写产品参数（不需要的列留空即可）；<br>
+            3. 选好填好的 CSV 文件，确认下方预览无误后点 <code>确认上传</code>。<br>
+            注意：CSV 首行必须是表头（中文列名），文件编码 UTF-8。
+          </div>
+          <div class="upload-controls">
+            <select id="uploadCat" onchange="onUploadCatChange()">
+              ${cats.map(c => `<option value="${c.id}" ${c.id === state.uploadCategory ? 'selected' : ''}>${escapeHtml(c.display_name)}</option>`).join('')}
+            </select>
+            <select id="uploadKind" onchange="onUploadKindChange()">
+              ${kinds.map(k => `<option value="${escapeHtml(k.key)}" ${k.key === state.uploadKind ? 'selected' : ''}>${escapeHtml(k.name)}</option>`).join('')}
+            </select>
+            <button class="btn btn-default" onclick="downloadTemplate()">下载模板</button>
+            <label class="btn btn-primary" style="margin:0;cursor:pointer;">
+              选择 CSV 文件
+              <input type="file" accept=".csv,text/csv" style="display:none;" onchange="onCsvFile(event)">
+            </label>
+            ${state.uploadFileName ? `<span class="file-name">已选：${escapeHtml(state.uploadFileName)}</span>` : ''}
+            ${state.uploadPreview.length ? `<span class="preview-count">已解析 ${state.uploadPreview.length} 条</span>` : ''}
+          </div>
+          ${preview.length ? `
+            <div class="preview-wrap">
+              <table>
+                <thead><tr><th>型号</th><th>制造商</th><th>参考价格</th><th>参数数</th><th>备注</th></tr></thead>
+                <tbody>
+                  ${preview.map(p => `<tr><td>${escapeHtml(p.model)}</td><td>${escapeHtml(p.manufacturer)}</td><td>${escapeHtml(p.price)}</td><td>${Object.keys(p.spec_data).length}</td><td>${escapeHtml(p.remarks)}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+            ${state.uploadPreview.length > preview.length ? `<div class="preview-count">… 仅显示前 ${preview.length} 条，共 ${state.uploadPreview.length} 条</div>` : ''}
+          ` : ''}
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-default" onclick="closeUploadModal()">取消</button>
+          <button class="btn btn-primary" onclick="confirmUpload()" ${state.uploadPreview.length ? '' : 'disabled'}>确认上传</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+init();
+</script>
+</body>
+</html>
